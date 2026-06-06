@@ -47,6 +47,7 @@ The example below:
 - Adds a custom `unicorn` → `🦄` replacement.
 - Adds a custom `awesome` → `😎` replacement and a custom message.
 - Adds a custom `cool` → `😎` replacement, but disables auto fix.
+- Adds a case-insensitive custom `end of day` → `EOD` replacement.
 
 ```json
 {
@@ -62,6 +63,10 @@ The example below:
 				"cool": {
 					"suggest": "😎",
 					"fix": false
+				},
+				"end of day": {
+					"suggest": "EOD",
+					"caseSensitive": false
 				}
 			}
 		}
@@ -70,6 +75,8 @@ The example below:
 ```
 
 The key of `patterns` is treated as a regex, so you must escape special characters.
+
+Patterns are case-sensitive by default. Set `caseSensitive` to `false` for a pattern object to match casing variants.
 
 For example, if you want to enforce `...` → `…`:
 

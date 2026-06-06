@@ -21,6 +21,13 @@ const noToYesPattern = {
 	},
 };
 
+const caseInsensitivePattern = {
+	'end of day': {
+		suggest: 'EOD',
+		caseSensitive: false,
+	},
+};
+
 const createError = (match, suggest) => [
 	{
 		message: `Prefer \`${suggest}\` over \`${match}\`.`,
@@ -56,6 +63,10 @@ test({
 	},
 	valid: [
 		'const foo = "";',
+		{
+			code: 'const foo = "End of Day";',
+			options: [{patterns: {'end of day': {suggest: 'EOD'}}}],
+		},
 		...[
 			// `Literal` string
 			'const foo = \'🦄\';',
@@ -110,6 +121,19 @@ test({
 			options: [{patterns}],
 			errors: createError('unicorn', '🦄'),
 		},
+		// Case insensitive
+		{
+			code: 'const foo = \'End of Day\'',
+			output: 'const foo = \'EOD\'',
+			options: [{patterns: caseInsensitivePattern}],
+			errors: createError('end of day', 'EOD'),
+		},
+		{
+			code: 'const foo = `End of Day`',
+			output: 'const foo = `EOD`',
+			options: [{patterns: caseInsensitivePattern}],
+			errors: createError('end of day', 'EOD'),
+		},
 		// Escape single quote
 		{
 			code: 'const foo = \'quote\'',
@@ -144,6 +168,22 @@ test({
 				'unicorn',
 				'🦄',
 				'const foo = "🦄"',
+			),
+		},
+		{
+			code: 'const foo = "End of Day"',
+			options: [{
+				patterns: {
+					'end of day': {
+						...caseInsensitivePattern['end of day'],
+						fix: false,
+					},
+				},
+			}],
+			errors: createSuggestionError(
+				'end of day',
+				'EOD',
+				'const foo = "EOD"',
 			),
 		},
 		// Conflict patterns

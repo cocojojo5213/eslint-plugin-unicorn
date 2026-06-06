@@ -53,9 +53,11 @@ function getReplacements(patterns) {
 				};
 			}
 
+			const {caseSensitive = true} = options;
+
 			return {
 				match,
-				regex: new RegExp(match, 'gu'),
+				regex: new RegExp(match, caseSensitive ? 'gu' : 'giu'),
 				fix: true,
 				...options,
 			};
@@ -174,6 +176,10 @@ const schema = [
 								message: {
 									type: 'string',
 									// Default: ''
+								},
+								caseSensitive: {
+									type: 'boolean',
+									// Default: true
 								},
 							},
 							additionalProperties: false,
