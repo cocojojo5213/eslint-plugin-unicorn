@@ -43,6 +43,9 @@ test.snapshot({
 		'typeof array[array.length - 1]',
 		'class Foo {bar; baz() {return this.bar[this.bar.length - 1]}}',
 		'class Foo {#bar; baz() {return this.#bar[this.#bar.length - 1]}}',
+		'element.childNodes[element.childNodes.length - 1];',
+		'element.children[element.children.length - 1];',
+		'parent?.childNodes[parent.childNodes.length - 1];',
 		{
 			code: '(array as Foo[])[array.length - 1]',
 			languageOptions: {parser: parsers.typescript},
@@ -294,6 +297,8 @@ test.snapshot({
 		'const string = "string"; string[1]',
 		'new Uint8Array([1])[0]',
 		'array[array.length - 1]',
+		'document.querySelectorAll("a")[0]',
+		'document.getElementsByTagName("a")[0]',
 		// `charAt` don't care about value
 		'string.charAt(9)',
 		'string.charAt(5 + 9)',

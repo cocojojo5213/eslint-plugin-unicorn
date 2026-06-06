@@ -9,7 +9,7 @@
 <!-- end auto-generated rule header -->
 <!-- Do not manually modify this header. Run: `npm run fix:eslint-docs` -->
 
-Prefer [`Array#at()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/at), [`String#at()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/at), and `{TypedArray,NodeList,CSSRuleList,…}#at()` for index access and `String#charAt()`.
+Prefer [`Array#at()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/at), [`String#at()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/at), and typed array `.at()` for index access and `String#charAt()`.
 
 ## Examples
 
@@ -72,6 +72,8 @@ function foo() {
 	return arguments[arguments.length - 1];
 }
 ```
+
+Known DOM collections, such as `children`, `childNodes`, and `querySelectorAll()` results, are reported with editor suggestions instead of autofixes because browser support for `.at()` differs from arrays and strings.
 
 ## Options
 

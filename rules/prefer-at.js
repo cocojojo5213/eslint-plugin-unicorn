@@ -190,6 +190,40 @@ const lodashLastFunctions = [
 	'underscore.last',
 ];
 
+const domCollectionProperties = new Set([
+	'childNodes',
+	'children',
+]);
+
+const domCollectionMethods = [
+	'getElementsByClassName',
+	'getElementsByName',
+	'getElementsByTagName',
+	'getElementsByTagNameNS',
+	'querySelectorAll',
+];
+
+const isKnownDomCollectionExpression = node => {
+	node = unwrapExpression(node);
+
+	if (
+		isMemberExpression(node, {
+			computed: false,
+		})
+		&& domCollectionProperties.has(node.property.name)
+	) {
+		return true;
+	}
+
+	return isMethodCall(node, {
+		methods: domCollectionMethods,
+		minimumArguments: 0,
+		optionalCall: false,
+		optionalMember: false,
+		computed: false,
+	});
+};
+
 /** @param {import('eslint').Rule.RuleContext} context */
 function create(context) {
 	const {
@@ -231,41 +265,50 @@ function create(context) {
 			return;
 		}
 
-		return {
+		function * fix(fixer) {
+			if (lengthNode) {
+				yield removeLengthNode(lengthNode, fixer, context);
+			}
+
+			// Only remove space for `foo[foo.length - 1]`
+			if (
+				indexNode.type === 'BinaryExpression'
+				&& indexNode.operator === '-'
+				&& indexNode.left === lengthNode
+				&& indexNode.right.type === 'Literal'
+				&& /^\d+$/v.test(indexNode.right.raw)
+			) {
+				const numberNode = indexNode.right;
+				const tokenBefore = sourceCode.getTokenBefore(numberNode);
+				if (
+					tokenBefore.type === 'Punctuator'
+					&& tokenBefore.value === '-'
+					&& /^\s+$/v.test(sourceCode.text.slice(sourceCode.getRange(tokenBefore)[1], sourceCode.getRange(numberNode)[0]))
+				) {
+					yield fixer.removeRange([sourceCode.getRange(tokenBefore)[1], sourceCode.getRange(numberNode)[0]]);
+				}
+			}
+
+			const isOptional = node.optional;
+			const openingBracketToken = sourceCode.getTokenBefore(indexNode, isOpeningBracketToken);
+			yield fixer.replaceText(openingBracketToken, `${isOptional ? '' : '.'}at(`);
+
+			const closingBracketToken = sourceCode.getTokenAfter(indexNode, isClosingBracketToken);
+			yield fixer.replaceText(closingBracketToken, ')');
+		}
+
+		const problem = {
 			node: indexNode,
 			messageId: lengthNode ? MESSAGE_ID_NEGATIVE_INDEX : MESSAGE_ID_INDEX,
-			* fix(fixer) {
-				if (lengthNode) {
-					yield removeLengthNode(lengthNode, fixer, context);
-				}
-
-				// Only remove space for `foo[foo.length - 1]`
-				if (
-					indexNode.type === 'BinaryExpression'
-					&& indexNode.operator === '-'
-					&& indexNode.left === lengthNode
-					&& indexNode.right.type === 'Literal'
-					&& /^\d+$/v.test(indexNode.right.raw)
-				) {
-					const numberNode = indexNode.right;
-					const tokenBefore = sourceCode.getTokenBefore(numberNode);
-					if (
-						tokenBefore.type === 'Punctuator'
-						&& tokenBefore.value === '-'
-						&& /^\s+$/v.test(sourceCode.text.slice(sourceCode.getRange(tokenBefore)[1], sourceCode.getRange(numberNode)[0]))
-					) {
-						yield fixer.removeRange([sourceCode.getRange(tokenBefore)[1], sourceCode.getRange(numberNode)[0]]);
-					}
-				}
-
-				const isOptional = node.optional;
-				const openingBracketToken = sourceCode.getTokenBefore(indexNode, isOpeningBracketToken);
-				yield fixer.replaceText(openingBracketToken, `${isOptional ? '' : '.'}at(`);
-
-				const closingBracketToken = sourceCode.getTokenAfter(indexNode, isClosingBracketToken);
-				yield fixer.replaceText(closingBracketToken, ')');
-			},
 		};
+
+		if (isKnownDomCollectionExpression(node.object)) {
+			problem.suggest = [{messageId: SUGGESTION_ID, fix}];
+		} else {
+			problem.fix = fix;
+		}
+
+		return problem;
 	});
 
 	// `string.charAt`
